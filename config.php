@@ -117,8 +117,80 @@ function verify_csrf(): bool {
     return is_string($token) && isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
 }
 
+function ensure_remember_column(PDO $pdo): void {
+    static $checked = false;
+    if ($checked) return;
+    $checked = true;
+    try {
+        $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll();
+        $has = false;
+        foreach ($cols as $c) {
+            if (($c['name'] ?? '') === 'remember_token') { $has = true; break; }
+        }
+        if (!$has) {
+            $pdo->exec('ALTER TABLE users ADD COLUMN remember_token TEXT DEFAULT ""');
+        }
+    } catch (Throwable $e) {
+        // ignore
+    }
+}
+
+function set_remember_cookie(int $userId): void {
+    $pdo = db();
+    ensure_remember_column($pdo);
+    $raw = bin2hex(random_bytes(32));
+    $hash = hash('sha256', $raw);
+    $pdo->prepare('UPDATE users SET remember_token = ? WHERE id = ?')->execute([$hash, $userId]);
+    setcookie('ppm_remember', $userId . ':' . $raw, [
+        'expires' => time() + 60 * 60 * 24 * 30, // 30 hari
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+    ]);
+}
+
+function clear_remember_cookie(): void {
+    if (!empty($_SESSION['cms_admin_id'])) {
+        try {
+            $pdo = db();
+            ensure_remember_column($pdo);
+            $pdo->prepare('UPDATE users SET remember_token = "" WHERE id = ?')->execute([(int)$_SESSION['cms_admin_id']]);
+        } catch (Throwable $e) {}
+    }
+    setcookie('ppm_remember', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+    ]);
+}
+
 function is_admin_logged_in(): bool {
-    return !empty($_SESSION['cms_admin_id']);
+    if (!empty($_SESSION['cms_admin_id'])) {
+        return true;
+    }
+    $cookie = $_COOKIE['ppm_remember'] ?? '';
+    if (is_string($cookie) && str_contains($cookie, ':')) {
+        [$uid, $raw] = explode(':', $cookie, 2);
+        if (ctype_digit($uid) && strlen($raw) === 64) {
+            try {
+                $pdo = db();
+                ensure_remember_column($pdo);
+                $st = $pdo->prepare('SELECT id, display_name, remember_token FROM users WHERE id = ? LIMIT 1');
+                $st->execute([(int)$uid]);
+                $user = $st->fetch();
+                if ($user && !empty($user['remember_token']) && hash_equals($user['remember_token'], hash('sha256', $raw))) {
+                    session_regenerate_id(true);
+                    $_SESSION['cms_admin_id'] = (int)$user['id'];
+                    $_SESSION['cms_admin_name'] = $user['display_name'];
+                    return true;
+                }
+            } catch (Throwable $e) {}
+        }
+    }
+    return false;
 }
 
 function require_admin(): void {
