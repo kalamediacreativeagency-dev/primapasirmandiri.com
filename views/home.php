@@ -10,7 +10,7 @@ $areas = setting('service_areas', 'Jakarta • Bogor • Depok • Tangerang •
 <!-- HERO SECTION -->
 <section class="hero" style="background-image:url('<?= e($heroBg) ?>');">
     <div class="container">
-        <div class="hero-grid">
+        <div class="hero-grid hero-single">
             <div>
                 <div class="hero-badge">✓ <?= e(setting('hero_badge', 'Gratis Ongkir Jabodetabek')) ?></div>
                 <h1><?= e(setting('hero_title', 'Supplier Material Berkualitas Terpercaya')) ?></h1>
@@ -19,9 +19,6 @@ $areas = setting('service_areas', 'Jakarta • Bogor • Depok • Tangerang •
                     <a href="<?= e(wa_link($waNumber, 'Halo Prima Pasir Mandiri, saya ingin konsultasi & pesan material bangunan.')) ?>" target="_blank" rel="noopener" class="btn btn-accent">Hubungi Kami</a>
                     <a href="<?= e(url('katalog')) ?>" class="btn btn-outline-light">Lihat Katalog</a>
                 </div>
-            </div>
-            <div class="hero-visual">
-                <img src="<?= e($heroImg) ?>" alt="Material Bangunan Prima Pasir Mandiri">
             </div>
         </div>
     </div>
