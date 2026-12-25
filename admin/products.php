@@ -130,13 +130,79 @@ if ($action === 'new' || $action === 'edit'):
     </form>
 </div>
 <?php else:
-    $products = $pdo->query('SELECT * FROM products ORDER BY is_featured DESC, id ASC')->fetchAll();
+    $q = trim($_GET['q'] ?? '');
+    $catFilter = trim($_GET['kategori'] ?? '');
+    $statusFilter = trim($_GET['status'] ?? '');
+    $featuredFilter = trim($_GET['unggulan'] ?? '');
+
+    $totalAll = (int)$pdo->query('SELECT COUNT(*) FROM products')->fetchColumn();
+    $sql = 'SELECT * FROM products WHERE 1=1';
+    $params = [];
+    if ($q !== '') {
+        $sql .= ' AND (title LIKE ? OR slug LIKE ? OR short_description LIKE ?)';
+        $like = '%' . $q . '%';
+        $params[] = $like; $params[] = $like; $params[] = $like;
+    }
+    if ($catFilter !== '') {
+        $sql .= ' AND category_slug = ?';
+        $params[] = $catFilter;
+    }
+    if (in_array($statusFilter, ['publish', 'draft'], true)) {
+        $sql .= ' AND status = ?';
+        $params[] = $statusFilter;
+    }
+    if ($featuredFilter === '1') {
+        $sql .= ' AND is_featured = 1';
+    } elseif ($featuredFilter === '0') {
+        $sql .= ' AND is_featured = 0';
+    }
+    $sql .= ' ORDER BY is_featured DESC, id ASC';
+    $st = $pdo->prepare($sql);
+    $st->execute($params);
+    $products = $st->fetchAll();
+    $hasFilter = ($q !== '' || $catFilter !== '' || $statusFilter !== '' || $featuredFilter !== '');
 ?>
 <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div style="color:var(--muted);font-size:14px;">Total: <strong><?= count($products) ?></strong> produk</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div style="color:var(--muted);font-size:14px;">
+            Menampilkan <strong><?= count($products) ?></strong> dari <strong><?= $totalAll ?></strong> produk
+        </div>
         <a href="<?= e(url('admin/products.php?action=new')) ?>" class="btn btn-primary btn-sm">+ Tambah Produk</a>
     </div>
+
+    <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;background:#f8fafc;border:1px solid var(--border);border-radius:12px;margin-bottom:18px;">
+        <input type="search" name="q" value="<?= e($q) ?>" placeholder="Cari nama produk..."
+               style="flex:1;min-width:190px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;font-family:'Lato',sans-serif;font-size:14px;">
+        <select name="kategori" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-family:'Lato',sans-serif;font-size:14px;background:#fff;">
+            <option value="">Semua Kategori</option>
+            <?php foreach ($categories as $c): ?>
+                <option value="<?= e($c['slug']) ?>" <?= $catFilter === $c['slug'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <select name="status" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-family:'Lato',sans-serif;font-size:14px;background:#fff;">
+            <option value="">Semua Status</option>
+            <option value="publish" <?= $statusFilter === 'publish' ? 'selected' : '' ?>>Publish</option>
+            <option value="draft" <?= $statusFilter === 'draft' ? 'selected' : '' ?>>Draft</option>
+        </select>
+        <select name="unggulan" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-family:'Lato',sans-serif;font-size:14px;background:#fff;">
+            <option value="">Semua Label</option>
+            <option value="1" <?= $featuredFilter === '1' ? 'selected' : '' ?>>Unggulan</option>
+            <option value="0" <?= $featuredFilter === '0' ? 'selected' : '' ?>>Non-Unggulan</option>
+        </select>
+        <button type="submit" class="btn btn-navy btn-sm">Filter</button>
+        <?php if ($hasFilter): ?>
+            <a href="<?= e(url('admin/products.php')) ?>" class="btn btn-ghost btn-sm">Reset</a>
+        <?php endif; ?>
+    </form>
+
+    <?php if (empty($products)): ?>
+        <div style="text-align:center;padding:36px 20px;color:var(--muted);">
+            Tidak ada produk yang cocok dengan pencarian/filter.
+            <?php if ($hasFilter): ?>
+                <div style="margin-top:12px;"><a href="<?= e(url('admin/products.php')) ?>" class="btn btn-ghost btn-sm">Reset Filter</a></div>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
     <table>
         <thead><tr><th>Gambar</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead>
         <tbody>
@@ -160,5 +226,6 @@ if ($action === 'new' || $action === 'edit'):
             <?php endforeach; ?>
         </tbody>
     </table>
+    <?php endif; ?>
 </div>
 <?php endif; require __DIR__ . '/layout_bottom.php'; ?>
