@@ -22,6 +22,6 @@ php -S 127.0.0.1:8099 router.php
 ## Deploy ke cPanel (Git™ Version Control)
 1. Buka **cPanel → Git™ Version Control → Create**.
 2. Clone URL: `https://github.com/kalamediacreativeagency-dev/primapasirmandiri.com.git`
-3. Repository Path: `/home/hidp7483/repositories/primapasirmandiri.com`
-4. Setelah clone, klik **Manage → Pull or Deploy → Deploy HEAD Commit** (file `.cpanel.yml` akan otomatis menyalin aplikasi ke `public_html/primapasirmandiri.com/` tanpa menimpa database SQLite live di `data/cms.sqlite`).
+3. Repository Path: `repositories/primapasirmandiri.com` *(otomatis di dalam home directory cPanel Anda)*
+4. Setelah clone, klik **Manage → Pull or Deploy → Deploy HEAD Commit** (`.cpanel.yml` otomatis memakai `$HOME/public_html/primapasirmandiri.com/` tanpa hardcode username, dan tidak akan menimpa database SQLite live di `data/cms.sqlite`).
 5. Pastikan versi PHP domain di cPanel minimal **PHP 8.0 / 8.2** dengan ekstensi `pdo_sqlite` aktif.
