@@ -1,0 +1,17 @@
+# Live SQLite database (auto-generated from seed.php + data/wp_seed.json on first visit)
+# Kept untracked so `git pull` on cPanel never overwrites live edits, messages, or subscribers.
+data/cms.sqlite
+data/cms.sqlite-shm
+data/cms.sqlite-wal
+
+# User-uploaded media added from Admin CMS on production
+uploads/2026/products/
+uploads/2026/articles/
+uploads/2026/custom/
+
+# Logs & OS files
+error_log
+*.log
+.DS_Store
+Thumbs.db
+.env

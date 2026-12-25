@@ -1,0 +1,9 @@
+# Deployment config for cPanel Git Version Control
+# Adjust DEPLOYPATH if your cPanel username/folder differs.
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/hidp7483/public_html/primapasirmandiri.com/
+    - /bin/cp -R .htaccess index.php config.php seed.php router.php robots.txt assets views admin uploads "$DEPLOYPATH"
+    - /bin/mkdir -p "$DEPLOYPATH/data"
+    - /bin/cp -n data/.htaccess data/wp_seed.json "$DEPLOYPATH/data/"
